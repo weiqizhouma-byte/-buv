@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D ブラウザ・マイクラ (木・川自動生成＆水流・水路＆レッドストーン完全版)</title>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'DotGothic16', monospace; user-select: none; background-color: #000; image-rendering: pixelated; }
+        
+        #ui { position: absolute; top: 10px; left: 10px; color: white; background: rgba(0, 0, 0, 0.7); padding: 12px; border: 2px solid #555; border-radius: 4px; pointer-events: none; display: none; line-height: 1.6; font-size: 12px; image-rendering: pixelated; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 12px; height: 12px; margin-top: -6px; margin-left: -6px; border-left: 3px solid white; border-top: 3px solid white; pointer-events: none; transform: rotate(45deg); display: none; }
+        
+        #mode-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 14px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 13px;
+            pointer-events: none;
+            display: none;
+            image-rendering: pixelated;
+        }
+
+        #hotbar { 
+            position: absolute; 
+            bottom: 20px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            display: none; 
+            gap: 4px; 
+            background: rgba(0, 0, 0, 0.6); 
+            padding: 6px; 
+            border: 2px solid #222;
+            border-radius: 4px; 
+            z-index: 10;
+            image-rendering: pixelated;
+        }
+        .hotbar-slot { 
+            width: 44px; 
+            height: 44px; 
+            background: #8b8b8b;
+            border: 3px solid; 
+            border-color: #373737 #fff #fff #373737;
+            border-radius: 0px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            color: white; 
+            font-weight: bold; 
+            font-size: 10px; 
+            font-family: 'DotGothic16', monospace;
+            text-shadow: 1px 1px 0px black; 
+            box-sizing: border-box; 
+            cursor: pointer;
+            position: relative;
+        }
+        .hotbar-slot.active { border-color: #ffff00 #fff #fff #ffff00; box-shadow: inset 0 0 0 1px #fff; z-index: 2; }
+        .slot-num { position: absolute; top: 1px; left: 3px; font-size: 9px; color: #fff; z-index: 3; text-shadow: 1px 1px 0 #000; }
+        .slot-count { position: absolute; bottom: 2px; right: 3px; font-size: 9px; color: #fff; z-index: 3; text-shadow: 1px 1px 0 #000; }
+        .hotbar-slot canvas { width: 28px; height: 28px; image-rendering: pixelated; pointer-events: none; }
+
+        #inventory-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            image-rendering: pixelated;
+        }
+        .inventory-window {
+            background: #c6c6c6;
+            border: 4px solid;
+            border-color: #ffffff #555555 #555555 #ffffff;
+            padding: 16px;
+            width: 560px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+            color: #3f3f3f;
+            font-family: 'DotGothic16', monospace;
+            image-rendering: pixelated;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .inventory-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #3f3f3f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-export {
+            background: #c6c6c6;
+            border: 2px solid;
+            border-color: #fff #373737 #373737 #fff;
+            color: #3f3f3f;
+            font-weight: bold;
+            padding: 4px 8px;
+            font-size: 10px;
+            cursor: pointer;
+            font-family: 'DotGothic16', monospace;
+        }
+        .btn-export:active {
+            border-color: #373737 #fff #fff #373737;
+        }
+        .inventory-section-title {
+            font-size: 11px;
+            margin: 8px 0 4px 0;
+            color: #444;
+            font-weight: bold;
+        }
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 4px;
+            background: #8b8b8b;
+            padding: 4px;
+            border: 2px solid;
+            border-color: #373737 #fff #fff #373737;
+            margin-bottom: 10px;
+        }
+        .inv-slot {
+            width: 38px;
+            height: 38px;
+            background: #8b8b8b;
+            border: 2px solid;
+            border-color: #373737 #fff #fff #373737;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+            cursor: pointer;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .inv-slot:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        .inv-slot canvas { width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
+
+        #drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            width: 36px;
+            height: 36px;
+            transform: translate(-50%, -50%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            image-rendering: pixelated;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));
+        }
+        #drag-ghost canvas {
+            width: 32px;
+            height: 32px;
+            image-rendering: pixelated;
+        }
+        #drag-ghost .slot-count {
+            position: absolute;
+            bottom: 0px;
+            right: 2px;
+            font-size: 10px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            z-index: 100;
+            font-family: 'DotGothic16', monospace;
+            image-rendering: pixelated;
+        }
+
+        .title-container { text-align: center; margin-bottom: 20px; }
+        .game-title {
+            font-size: 42px; font-weight: 900; letter-spacing: 2px; color: #29b6f6;
+            text-shadow: 4px 4px 0px #0288d1, 0 0 10px rgba(41, 182, 246, 0.8);
+            margin: 0; text-transform: uppercase;
+        }
+        .subtitle { font-size: 14px; color: #ccc; margin-top: 8px; letter-spacing: 1px; text-shadow: 2px 2px 2px rgba(0,0,0,0.9); }
+
+        .mode-selector-container {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .mode-btn {
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            background: #444;
+            border: 3px solid;
+            border-color: #666 #222 #222 #666;
+            cursor: pointer;
+            font-family: 'DotGothic16', monospace;
+            border-radius: 0px;
+        }
+        .mode-btn:hover { background: #555; }
+
+        .btn-start {
+            padding: 12px 32px; font-size: 18px; font-weight: bold; color: white; background: #29b6f6;
+            border: 3px solid; border-color: #81d4fa #01579b #01579b #81d4fa; border-radius: 0px; cursor: pointer;
+            box-shadow: 0 4px 0 #01579b, 0 8px 16px rgba(0,0,0,0.5); transition: all 0.05s ease;
+            margin-bottom: 20px;
+            font-family: 'DotGothic16', monospace;
+        }
+        .btn-start:hover { background: #0288d1; }
+        .btn-start:active { transform: translateY(3px); box-shadow: 0 1px 0 #01579b; }
+
+        .controls-card {
+            background: rgba(30, 30, 30, 0.8); border: 2px solid #555;
+            padding: 14px 20px; border-radius: 4px; text-align: center; max-width: 550px;
+        }
+        .controls-card h4 { margin: 0 0 8px 0; font-size: 14px; color: #aaa; text-transform: uppercase; }
+        .controls-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 16px; font-size: 12px; text-align: left; }
+        .key { background: #222; padding: 2px 5px; border-radius: 2px; font-family: 'DotGothic16', monospace; border: 1px solid #777; color: #ffeb3b; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="drag-ghost"></div>
+
+    <div id="start-screen">
+        <div class="title-container">
+            <h1 class="game-title">MINECRAFT 3D+ NATURE & WATER</h1>
+            <div class="subtitle">木・川自動生成＆水流・水路・レッドストーン完全版[cite: 1]</div>
+        </div>
+        
+        <div class="mode-selector-container">
+            <button class="mode-btn active" data-mode="survival">サバイバル</button>
+            <button class="mode-btn" data-mode="creative">クリエイティブ</button>
+        </div>
+
+        <button id="start-btn" class="btn-start">ゲームを始める</button>
+
+        <div class="controls-card">
+            <h4>操作ガイド</h4>
+            <div class="controls-grid">
+                <div><span class="key">WASD</span> 移動</div>
+                <div><span class="key">Space</span> ジャンプ / 飛行中上昇</div>
+                <div><span class="key">Shift</span> しゃがみ / 飛行中下降</div>
+                <div><span class="key">C</span> サバイバル ⇄ クリエイティブ切替</div>
+                <div><span class="key">E</span> インベントリ (2x2クラフト)</div>
+                <div><span class="key">木・川</span> ワールド生成時に自動生成[cite: 1]</div>
+                <div><span class="key">左クリック</span> すべて置く・取る / 破壊</div>
+                <div><span class="key">右クリック</span> 1つだけ置く / 水源・回路操作</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ui">
+        <b>🎮 操作方法</b><br>
+        • <b>WASD:</b> 移動 / <b>Space:</b> ジャンプ / <b>Shift:</b> しゃがみ<br>
+        • <b>E:</b> インベントリ<br>
+        • <b>自然生成:</b> 木や川が自動生成されます[cite: 1]<br>
+        • <b>1〜9 / ホイール:</b> ホットバー切替
+    </div>
+
+    <div id="mode-indicator">モード: サバイバル</div>
+    <div id="crosshair"></div>
+    <div id="hotbar"></div>
+
+    <div id="inventory-screen">
+        <div class="inventory-window">
+            <div class="inventory-title">
+                <span id="inv-window-title">インベントリ & 水路・回路クラフト</span>
+                <button class="btn-export" id="export-all-btn">全アイコンPNG保存</button>
+            </div>
+            
+            <div class="inventory-section-title">ワールドの保存・読み込み</div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 8px;">
+                <button class="btn-export" id="save-world-btn" style="padding: 6px;">ブラウザにセーブ</button>
+                <button class="btn-export" id="load-world-btn" style="padding: 6px;">ブラウザからロード</button>
+                <button class="btn-export" id="export-json-btn" style="padding: 6px;">ファイルへ書き出し</button>
+                <button class="btn-export" id="import-json-btn" style="padding: 6px;">ファイルから読み込み</button>
+            </div>
+            <input type="file" id="import-file-input" style="display: none;" accept=".json">
+
+            <div id="crafting-section">
+                <div class="inventory-section-title" id="crafting-header-title">クラフト (2x2)</div>
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                    <div id="crafting-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; background: #8b8b8b; padding: 4px; border: 2px solid; border-color: #373737 #fff #fff #373737;"></div>
+                    <div style="font-size: 18px; font-weight: bold; color: #3f3f3f;">➔</div>
+                    <div id="crafting-result-slot" class="inv-slot" style="width: 38px; height: 38px;" title="クリックして取得"></div>
+                </div>
+            </div>
+
+            <div class="inventory-section-title">インベントリ</div>
+            <div id="main-inv-grid" class="inventory-grid" style="grid-template-columns: repeat(9, 1fr);"></div>
+
+            <div class="inventory-section-title">ホットバー (下の9枠)</div>
+            <div id="inv-hotbar-grid" class="inventory-grid"></div>
+
+            <div id="creative-all-section" style="display: none;">
+                <div class="inventory-section-title">全アイテム・ブロック一覧 (クリエイティブ専用)</div>
+                <div id="inv-all-grid" class="inventory-grid" style="grid-template-columns: repeat(9, 1fr); max-height: 180px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'break') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.12);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'place') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'step') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(90, now);
+                osc.frequency.linearRampToValueAtTime(50, now + 0.06);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.06);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } else if (type === 'water') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(250, now);
+                osc.frequency.exponentialRampToValueAtTime(150, now + 0.15);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'circuit') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.05);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'explode') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.exponentialRampToValueAtTime(20, now + 0.5);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        const SimplexNoise = function() {
+            var p = new Uint8Array(256);
+            for (var i=0; i<256; i++) p[i] = Math.floor(Math.random()*256);
+            var perm = new Uint8Array(512), permMod12 = new Uint8Array(512);
+            for (var i=0; i<512; i++) {
+                perm[i] = p[i & 255];
+                permMod12[i] = (perm[i] % 12);
+            }
+            return {
+                noise2D: function(xin, yin) {
+                    var n0, n1, n2;
+                    var s = (xin+yin)*0.5*(Math.sqrt(3.0)-1.0);
+                    var i = Math.floor(xin+s), j = Math.floor(yin+s);
+                    var t = (i+j)*(3.0-Math.sqrt(3.0))/6.0;
+                    var X0 = i-t, Y0 = j-t;
+                    var x0 = xin-X0, y0 = yin-Y0;
+                    var i1, j1;
+                    if(x0>y0) {i1=1; j1=0;} else {i1=0; j1=1;}
+                    var x1 = x0 - i1 + (3.0-Math.sqrt(3.0))/6.0, y1 = y0 - j1 + (3.0-Math.sqrt(3.0))/6.0;
+                    var x2 = x0 - 1.0 + 2.0*(3.0-Math.sqrt(3.0))/6.0, y2 = y0 - 1.0 + 2.0*(3.0-Math.sqrt(3.0))/6.0;
+                    var ii = i & 255, jj = j & 255;
+                    var gi0 = permMod12[ii+perm[jj]], gi1 = permMod12[ii+i1+perm[jj+j1]], gi2 = permMod12[ii+1+perm[jj+1]];
+                    var t0 = 0.5 - x0*x0-y0*y0; if(t0<0) n0 = 0.0; else { t0 *= t0; n0 = t0 * t0 * (gi0%2===0?1:-1)*(x0+y0); }
+                    var t1 = 0.5 - x1*x1-y1*y1; if(t1<0) n1 = 0.0; else { t1 *= t1; n1 = t1 * t1 * (gi1%2===0?1:-1)*(x1+y1); }
+                    var t2 = 0.5 - x2*x2-y2*y2; if(t2<0) n2 = 0.0; else { t2 *= t2; n2 = t2 * t2 * (gi2%2===0?1:-1)*(x2+y2); }
+                    return 70.0 * (n0 + n1 + n2);
+                }
+            };
+        };
+        const simplex = SimplexNoise();
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.FogExp2(0x87ceeb, 0.012);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        document.body.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(50, 100, 50);
+        scene.add(dirLight);
+
+        let worldTime = 6000; 
+        const dayDurationSeconds = 300; 
+
+        const blockTypes = [
+            { id: 1, name: "草", isGrass: true },
+            { id: 2, name: "土", type: "dirt" },
+            { id: 3, name: "石", type: "stone", requiresPickaxe: true },
+            { id: 4, name: "砂", type: "sand" },
+            { id: 5, name: "木", isWood: true },
+            { id: 6, name: "葉", type: "leaves", transparent: true, opacity: 0.9 },
+            { id: 7, name: "レンガ", type: "brick" },
+            { id: 8, name: "金", type: "gold" },
+            { id: 9, name: "ダイヤ", type: "diamond" },
+            { id: 10, name: "ラピス", type: "lapis" },
+            { id: 11, name: "黒曜石", type: "obsidian", requiresPickaxe: true },
+            { id: 12, name: "TNT", isTnt: true },
+            { id: 13, name: "ガラス", type: "glass", transparent: true, opacity: 0.4 },
+            { id: 14, name: "白羊毛", type: "wool", woolColor: "#eeeeee" },
+            { id: 15, name: "赤羊毛", type: "wool", woolColor: "#d32f2f" },
+            { id: 16, name: "青羊毛", type: "wool", woolColor: "#1976d2" },
+            { id: 17, name: "黄羊毛", type: "wool", woolColor: "#fbc02d" },
+            { id: 18, name: "桃羊毛", type: "wool", woolColor: "#f48fb1" },
+            { id: 19, name: "紫羊毛", type: "wool", woolColor: "#7b1fa2" },
+            { id: 20, name: "石炭鉱石", isOre: "coal", requiresPickaxe: true },
+            { id: 21, name: "鉄鉱石", isOre: "iron", requiresPickaxe: true },
+            { id: 22, name: "エメラルド", isOre: "emerald", requiresPickaxe: true },
+            { id: 23, name: "氷", type: "ice", transparent: true, opacity: 0.8 },
+            { id: 24, name: "溶岩", type: "lava" },
+            { id: 25, name: "水", type: "water", transparent: true, opacity: 0.7 },
+            { id: 26, name: "水源", isWaterSource: true },
+            { id: 27, name: "木製水路(樋)", isWaterChannel: true },
+            { id: 28, name: "砂岩", type: "sandstone" },
+            { id: 29, name: "エンド石", type: "endstone" },
+            { id: 30, name: "岩盤", type: "bedrock", unbreakable: true },
+            { id: 31, name: "板材", type: "planks" },
+            { id: 32, name: "作業台", isCraftingTable: true },
+            { id: 33, name: "木製ツルハシ", isItem: true, toolType: "pickaxe", tier: 1 },
+            { id: 34, name: "石製ツルハシ", isItem: true, toolType: "pickaxe", tier: 2 },
+            { id: 35, name: "棒", isItem: true },
+            
+            // --- レッドストーン回路系 (性質完全強化版) ---
+            { id: 36, name: "RSワイヤー", isRedstone: true, rsType: "wire" },
+            { id: 37, name: "RSブロック", isRedstone: true, rsType: "block", isPowerSource: true },
+            { id: 38, name: "ピストン", isRedstone: true, rsType: "piston", isMechanical: true },
+            { id: 39, name: "粘着ピストン", isRedstone: true, rsType: "sticky_piston", isMechanical: true },
+            { id: 40, name: "ディスペンサー", isRedstone: true, rsType: "dispenser" },
+            { id: 41, name: "ドロッパー", isRedstone: true, rsType: "dropper" },
+            { id: 42, name: "リピーター", isRedstone: true, rsType: "repeater" },
+            { id: 43, name: "コンパレーター", isRedstone: true, rsType: "comparator" },
+            { id: 44, name: "オブザーバー", isRedstone: true, rsType: "observer" },
+            { id: 45, name: "ホッパー", isRedstone: true, rsType: "hopper" },
+            { id: 46, name: "RSトーチ", isRedstone: true, rsType: "torch", isPowerSource: true, isTorch: true },
+            { id: 47, name: "レバー", isRedstone: true, rsType: "lever", isSwitch: true, isPowerSource: true },
+            { id: 48, name: "木のボタン", isRedstone: true, rsType: "wood_button", isSwitch: true, isPowerSource: true },
+            { id: 49, name: "石のボタン", isRedstone: true, rsType: "stone_button", isSwitch: true, isPowerSource: true },
+            { id: 50, name: "木の感圧板", isRedstone: true, rsType: "wood_plate", isSwitch: true, isPowerSource: true },
+            { id: 51, name: "石の感圧板", isRedstone: true, rsType: "stone_plate", isSwitch: true, isPowerSource: true },
+            { id: 52, name: "RSランプ", isRedstone: true, rsType: "lamp", isLamp: true },
+            { id: 53, name: "ノートブロック", isRedstone: true, rsType: "noteblock" },
+            { id: 54, name: "ジュークボックス", isRedstone: true, rsType: "jukebox" },
+            { id: 55, name: "日照センサー", isRedstone: true, rsType: "daylight" },
+            { id: 56, name: "ターゲット", isRedstone: true, rsType: "target" },
+            { id: 57, name: "トリップワイヤーフック", isRedstone: true, rsType: "tripwire" },
+            { id: 58, name: "トラップドア", isRedstone: true, rsType: "trapdoor" },
+            { id: 59, name: "鉄のトラップドア", isRedstone: true, rsType: "iron_trapdoor" },
+            { id: 60, name: "フェンスゲート", isRedstone: true, rsType: "fence_gate" },
+            { id: 61, name: "レール", isRedstone: true, rsType: "rail" },
+            { id: 62, name: "パワードレール", isRedstone: true, rsType: "powered_rail" },
+            { id: 63, name: "ディテクターレール", isRedstone: true, rsType: "detector_rail" },
+            { id: 64, name: "アクティベーターレール", isRedstone: true, rsType: "activator_rail" },
+            { id: 65, name: "TNTマインカート", isRedstone: true, rsType: "tnt_minecart" }
+        ];
+
+        function createBlockTexture(bData, face = 'side', isFlash = false, stateOn = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 16;
+            canvas.height = 16;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+
+            if (bData.isWaterSource) {
+                ctx.fillStyle = '#1e88e5';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#64b5f6';
+                ctx.fillRect(2, 2, 4, 4);
+                ctx.fillRect(10, 8, 3, 3);
+            } else if (bData.isWaterChannel) {
+                ctx.fillStyle = '#c4a47c';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#8c6747';
+                ctx.fillRect(1, 1, 14, 12);
+                ctx.fillStyle = '#42a5f5';
+                ctx.fillRect(3, 4, 10, 9);
+            } else if (bData.type === 'sandstone') {
+                ctx.fillStyle = '#ded4a5';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#c7bc8c';
+                if (face === 'top') {
+                    ctx.fillRect(0, 0, 16, 4);
+                    ctx.fillRect(0, 8, 16, 4);
+                } else {
+                    ctx.fillRect(0, 4, 16, 2);
+                    ctx.fillRect(0, 12, 16, 2);
+                }
+            } else if (bData.type === 'endstone') {
+                ctx.fillStyle = '#dfdbb5';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#8a8563';
+                ctx.fillRect(2, 3, 2, 2);
+                ctx.fillRect(9, 10, 3, 2);
+                ctx.fillRect(12, 4, 2, 2);
+            } else if (bData.isRedstone) {
+                ctx.fillStyle = stateOn ? '#880000' : '#440000';
+                ctx.fillRect(0, 0, 16, 16);
+                switch (bData.rsType) {
+                    case 'wire':
+                        ctx.fillStyle = stateOn ? '#ff4422' : '#cc1100';
+                        ctx.fillRect(6, 0, 4, 16);
+                        ctx.fillRect(0, 6, 16, 4);
+                        break;
+                    case 'block':
+                        ctx.fillStyle = stateOn ? '#ff2211' : '#bb1100';
+                        ctx.fillRect(1, 1, 14, 14);
+                        break;
+                    case 'lever':
+                        ctx.fillStyle = '#b0bec5';
+                        ctx.fillRect(6, 6, 4, 4);
+                        ctx.fillStyle = stateOn ? '#ff5722' : '#78909c';
+                        ctx.fillRect(stateOn ? 10 : 4, 2, 2, 8);
+                        break;
+                    case 'wood_button':
+                    case 'stone_button':
+                        ctx.fillStyle = bData.rsType === 'wood_button' ? '#c4a47c' : '#757575';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = stateOn ? '#ff5722' : (bData.rsType === 'wood_button' ? '#6d4c41' : '#424242');
+                        ctx.fillRect(6, 6, 4, 4);
+                        break;
+                    case 'wood_plate':
+                    case 'stone_plate':
+                        ctx.fillStyle = bData.rsType === 'wood_plate' ? '#c4a47c' : '#757575';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = stateOn ? '#ff5722' : (bData.rsType === 'wood_plate' ? '#a0805c' : '#9e9e9e');
+                        ctx.fillRect(2, stateOn ? 7 : 6, 12, stateOn ? 2 : 4);
+                        break;
+                    case 'torch':
+                        ctx.fillStyle = '#8c6747';
+                        ctx.fillRect(7, 6, 2, 8);
+                        ctx.fillStyle = stateOn ? '#ffcc00' : '#ff3d00';
+                        ctx.fillRect(6, 2, 4, 4);
+                        break;
+                    case 'lamp':
+                        ctx.fillStyle = stateOn ? '#ffeb3b' : '#3e2723';
+                        ctx.fillRect(2, 2, 12, 12);
+                        if (stateOn) {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(6, 6, 4, 4);
+                        }
+                        break;
+                    case 'piston':
+                        ctx.fillStyle = '#9e9e9e';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#6d4c41';
+                        ctx.fillRect(1, 1, 14, 14);
+                        ctx.fillStyle = stateOn ? '#bdbdbd' : '#eeeeee';
+                        ctx.fillRect(3, 3, 10, 10);
+                        break;
+                    case 'sticky_piston':
+                        ctx.fillStyle = '#9e9e9e';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#6d4c41';
+                        ctx.fillRect(1, 1, 14, 14);
+                        ctx.fillStyle = stateOn ? '#43a047' : '#66bb6a';
+                        ctx.fillRect(3, 3, 10, 10);
+                        break;
+                    case 'dispenser':
+                    case 'dropper':
+                        ctx.fillStyle = '#757575';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#424242';
+                        ctx.fillRect(2, 2, 12, 12);
+                        ctx.fillStyle = '#212121';
+                        ctx.fillRect(5, 5, 6, 6);
+                        break;
+                    case 'repeater':
+                        ctx.fillStyle = '#8d6e63';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#b0bec5';
+                        ctx.fillRect(2, 6, 12, 4);
+                        ctx.fillStyle = stateOn ? '#ff5722' : '#d32f2f';
+                        ctx.fillRect(4, 7, 3, 2);
+                        break;
+                    case 'comparator':
+                        ctx.fillStyle = '#8d6e63';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#b0bec5';
+                        ctx.fillRect(2, 4, 12, 8);
+                        ctx.fillStyle = '#d32f2f';
+                        ctx.fillRect(4, 5, 2, 2);
+                        ctx.fillRect(4, 9, 2, 2);
+                        ctx.fillRect(10, 7, 2, 2);
+                        break;
+                    case 'observer':
+                        ctx.fillStyle = '#424242';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#616161';
+                        ctx.fillRect(2, 2, 12, 12);
+                        ctx.fillStyle = stateOn ? '#ffeb3b' : '#ff5722';
+                        ctx.fillRect(6, 6, 4, 4);
+                        break;
+                    case 'hopper':
+                        ctx.fillStyle = '#616161';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#212121';
+                        ctx.fillRect(3, 3, 10, 10);
+                        ctx.fillStyle = '#9e9e9e';
+                        ctx.fillRect(6, 6, 4, 4);
+                        break;
+                    case 'noteblock':
+                        ctx.fillStyle = '#5c3a21';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.strokeStyle = '#3e2723';
+                        ctx.strokeRect(1, 1, 14, 14);
+                        ctx.fillStyle = '#ffeb3b';
+                        ctx.fillRect(7, 6, 2, 4);
+                        break;
+                    case 'jukebox':
+                        ctx.fillStyle = '#4e342e';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#d7ccc8';
+                        ctx.fillRect(2, 2, 12, 12);
+                        ctx.fillStyle = '#212121';
+                        ctx.fillRect(6, 6, 4, 4);
+                        break;
+                    case 'daylight':
+                        ctx.fillStyle = '#b0bec5';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#ff9800';
+                        ctx.fillRect(4, 4, 8, 8);
+                        break;
+                    case 'target':
+                        ctx.fillStyle = '#e0e0e0';
+                        ctx.fillRect(0, 0, 16, 16);
+                        ctx.fillStyle = '#d32f2f';
+                        ctx.fillRect(2, 2, 12, 12);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(5, 5, 6, 6);
+                        ctx.fillStyle = '#d32f2f';
+                        ctx.fillRect(7, 7, 2, 2);
+                        break;
+                    default:
+                        ctx.fillStyle = '#90a4ae';
+                        ctx.fillRect(4, 4, 8, 8);
+                        break;
+                }
+            } else if (bData.id === 35) {
+                ctx.fillStyle = '#8c6747';
+                ctx.fillRect(7, 2, 2, 12);
+            } else if (bData.id === 33) {
+                ctx.fillStyle = '#8c6747';
+                ctx.fillRect(4, 9, 3, 3);
+                ctx.fillStyle = '#a0805c';
+                ctx.fillRect(2, 2, 12, 4);
+            } else if (bData.id === 34) {
+                ctx.fillStyle = '#8c6747';
+                ctx.fillRect(4, 9, 3, 3);
+                ctx.fillStyle = '#777777';
+                ctx.fillRect(2, 2, 12, 4);
+            } else if (bData.isGrass) {
+                const dirtColors = ['#8b5a3c', '#734428', '#61381f', '#8f6345', '#573019', '#6e4023'];
+                for (let x = 0; x < 16; x++) {
+                    for (let y = 0; y < 16; y++) {
+                        ctx.fillStyle = dirtColors[(x * 7 + y * 13) % dirtColors.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+                if (face === 'top') {
+                    for (let x = 0; x < 16; x++) {
+                        for (let y = 0; y < 16; y++) {
+                            ctx.fillStyle = ((x + y) % 2 === 0) ? '#6aa838' : '#57862f';
+                            ctx.fillRect(x, y, 1, 1);
+                        }
+                    }
+                } else if (face === 'side') {
+                    const heights = [5, 6, 4, 6, 5, 7, 5, 4, 6, 5, 6, 4, 5, 6, 5, 4];
+                    for (let x = 0; x < 16; x++) {
+                        for (let y = 0; y < heights[x]; y++) {
+                            ctx.fillStyle = '#5c8e32';
+                            ctx.fillRect(x, y, 1, 1);
+                        }
+                    }
+                }
+            } else if (bData.type === 'dirt' || bData.id === 2) {
+                const colors = ['#8b5a3c', '#734428', '#61381f', '#8f6345', '#573019'];
+                for (let x = 0; x < 16; x++) {
+                    for (let y = 0; y < 16; y++) {
+                        ctx.fillStyle = colors[(x * 3 + y * 7) % colors.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            } else if (bData.type === 'stone' || bData.id === 3) {
+                const colors = ['#777777', '#666666', '#888888', '#555555'];
+                for (let x = 0; x < 16; x++) {
+                    for (let y = 0; y < 16; y++) {
+                        ctx.fillStyle = colors[(x * 5 + y * 11) % colors.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            } else if (bData.type === 'sand' || bData.id === 4) {
+                const colors = ['#dcd29f', '#d2c48c', '#e6dbab'];
+                for (let x = 0; x < 16; x++) {
+                    for (let y = 0; y < 16; y++) {
+                        ctx.fillStyle = colors[(x + y * 4) % colors.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            } else if (bData.isWood) {
+                if (face === 'top') {
+                    ctx.fillStyle = '#c4a47c';
+                    ctx.fillRect(0, 0, 16, 16);
+                    ctx.strokeStyle = '#8c6747';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(2, 2, 12, 12);
+                } else {
+                    const colors = ['#6a4523', '#59381c', '#7c522b'];
+                    for (let x = 0; x < 16; x++) {
+                        for (let y = 0; y < 16; y++) {
+                            ctx.fillStyle = (x % 4 === 0) ? '#4a2c12' : colors[(y + x) % colors.length];
+                            ctx.fillRect(x, y, 1, 1);
+                        }
+                    }
+                }
+            } else if (bData.type === 'planks') {
+                ctx.fillStyle = '#c4a47c';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#a0805c';
+                ctx.fillRect(0, 7, 16, 1);
+                ctx.fillRect(0, 15, 16, 1);
+            } else if (bData.isCraftingTable) {
+                if (face === 'top') {
+                    ctx.fillStyle = '#c4a47c';
+                    ctx.fillRect(0, 0, 16, 16);
+                    ctx.fillStyle = '#5c3a21';
+                    ctx.fillRect(2, 2, 12, 12);
+                } else {
+                    ctx.fillStyle = '#8c6747';
+                    ctx.fillRect(0, 0, 16, 16);
+                    ctx.fillStyle = '#5c3a21';
+                    ctx.fillRect(2, 2, 12, 6);
+                }
+            } else if (bData.type === 'leaves') {
+                const colors = ['#2e5d1e', '#3a7526', '#224416'];
+                for (let x = 0; x < 16; x++) {
+                    for (let y = 0; y < 16; y++) {
+                        ctx.fillStyle = colors[(x * 2 + y * 3) % colors.length];
+                        if ((x + y) % 4 === 0) ctx.fillStyle = 'rgba(0,0,0,0)';
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            } else if (bData.type === 'brick') {
+                ctx.fillStyle = '#9c3d2b';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#dcdcdc';
+                for (let y = 0; y < 16; y += 4) ctx.fillRect(0, y, 16, 1);
+            } else if (bData.type === 'gold' || bData.type === 'diamond' || bData.type === 'lapis') {
+                let baseCol = '#d1ad36', fleckCol = '#ffee55';
+                if (bData.type === 'diamond') { baseCol = '#3dc5d8'; fleckCol = '#9ffffd'; }
+                if (bData.type === 'lapis') { baseCol = '#1a3296'; fleckCol = '#426eff'; }
+                ctx.fillStyle = baseCol;
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = fleckCol;
+                ctx.fillRect(3, 3, 3, 3);
+            } else if (bData.type === 'obsidian') {
+                ctx.fillStyle = '#151522';
+                ctx.fillRect(0, 0, 16, 16);
+            } else if (bData.isTnt) {
+                ctx.fillStyle = isFlash ? '#ffffff' : '#cc2222';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(4, 6, 8, 4);
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 8px monospace';
+                ctx.fillText('TNT', 2, 12);
+            } else if (bData.type === 'glass') {
+                ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+                ctx.strokeRect(0, 0, 16, 16);
+                ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                ctx.fillRect(1, 1, 14, 14);
+            } else if (bData.type === 'wool') {
+                ctx.fillStyle = bData.woolColor;
+                ctx.fillRect(0, 0, 16, 16);
+            } else if (bData.isOre) {
+                ctx.fillStyle = '#777777';
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#555555';
+                ctx.fillRect(1, 1, 2, 2); ctx.fillRect(12, 13, 3, 2);
+                ctx.fillStyle = bData.isOre === 'coal' ? '#111111' : (bData.isOre === 'iron' ? '#d4a373' : '#00e676');
+                ctx.fillRect(3, 4, 3, 3);
+                ctx.fillRect(10, 9, 3, 3);
+                ctx.fillRect(7, 12, 2, 2);
+            } else if (bData.type === 'ice') {
+                ctx.fillStyle = '#80deea';
+                ctx.fillRect(0, 0, 16, 16);
+            } else if (bData.type === 'lava') {
+                ctx.fillStyle = '#ff3d00';
+                ctx.fillRect(0, 0, 16, 16);
+            } else if (bData.type === 'water') {
+                ctx.fillStyle = '#29b6f6';
+                ctx.fillRect(0, 0, 16, 16);
+            } else if (bData.type === 'bedrock') {
+                ctx.fillStyle = '#222222';
+                ctx.fillRect(0, 0, 16, 16);
+            }
+            return canvas;
+        }
+
+        const materials = {};
+        blockTypes.forEach((b) => {
+            if (b.isItem) return;
+
+            if (b.isGrass || b.isTnt || b.isWood || b.isCraftingTable || b.type === 'sandstone') {
+                const topTex = new THREE.CanvasTexture(createBlockTexture(b, 'top'));
+                const sideTex = new THREE.CanvasTexture(createBlockTexture(b, 'side'));
+                const bottomTex = new THREE.CanvasTexture(createBlockTexture(b, b.isGrass ? {type:'dirt'} : 'top'));
+                [topTex, sideTex, bottomTex].forEach(t => { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; });
+
+                materials[b.id] = [
+                    new THREE.MeshLambertMaterial({ map: sideTex }),
+                    new THREE.MeshLambertMaterial({ map: sideTex }),
+                    new THREE.MeshLambertMaterial({ map: topTex }),
+                    new THREE.MeshLambertMaterial({ map: bottomTex }),
+                    new THREE.MeshLambertMaterial({ map: sideTex }),
+                    new THREE.MeshLambertMaterial({ map: sideTex })
+                ];
+            } else {
+                const tex = new THREE.CanvasTexture(createBlockTexture(b, 'side', false, false));
+                tex.magFilter = THREE.NearestFilter;
+                tex.minFilter = THREE.NearestFilter;
+                materials[b.id] = new THREE.MeshLambertMaterial({
+                    map: tex,
+                    transparent: b.transparent || false,
+                    opacity: b.opacity !== undefined ? b.opacity : 1.0,
+                    emissive: b.isRedstone ? 0xff2200 : 0x000000,
+                    emissiveIntensity: b.isRedstone ? 0.3 : 0
+                });
+            }
+        });
+
+        function updateBlockMaterialState(mesh, type, stateOn) {
+            const bData = blockTypes.find(b => b.id === type);
+            if (!bData) return;
+            const tex = new THREE.CanvasTexture(createBlockTexture(bData, 'side', false, stateOn));
+            tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestFilter;
+            if (Array.isArray(mesh.material)) {
+                mesh.material.forEach(m => { if(m.map) m.map = tex; });
+            } else {
+                mesh.material.map = tex;
+            }
+            mesh.material.needsUpdate = true;
+        }
+
+        function createBlockPixelIcon(bData) {
+            return createBlockTexture(bData, 'side', false, false);
+        }
+
+        function downloadCanvasAsPNG(canvas, filename) {
+            const link = document.createElement('a');
+            link.download = filename + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        let isCreative = false;
+        let isUsingCraftingTable = false; 
+        let hotbarSlots = Array(9).fill(null);
+        let mainInvSlots = Array(18).fill(null);
+        let craftingSlots = Array(9).fill(null); 
+        let heldItem = null;
+        let selectedHotbarSlot = 0;
+        let selectedBlockType = null;
+        let isInventoryOpen = false;
+        let isDraggingCustom = false;
+        let dragSource = null;
+
+        function getCraftingGridSize() {
+            return isUsingCraftingTable ? 9 : 4;
+        }
+
+        function initDefaultInventory() {
+            if (isCreative) {
+                hotbarSlots = [
+                    { id: 26, count: 64 }, { id: 27, count: 64 }, { id: 12, count: 64 },
+                    { id: 52, count: 64 }, { id: 36, count: 64 }, { id: 37, count: 64 },
+                    { id: 47, count: 64 }, { id: 46, count: 64 }, { id: 38, count: 64 }
+                ];
+                mainInvSlots.fill(null);
+            } else {
+                hotbarSlots = Array(9).fill(null);
+                mainInvSlots = Array(18).fill(null);
+            }
+            craftingSlots = Array(9).fill(null);
+            heldItem = null;
+            selectedBlockType = getSelectedBlockType();
+        }
+
+        function getSelectedBlockType() {
+            if (isCreative) {
+                const slot = hotbarSlots[selectedHotbarSlot];
+                if (!slot) return 1;
+                const bData = blockTypes.find(b => b.id === slot.id);
+                return (bData && bData.isItem) ? null : slot.id;
+            } else {
+                const slot = hotbarSlots[selectedHotbarSlot];
+                if (!slot || slot.count <= 0) return null;
+                const bData = blockTypes.find(b => b.id === slot.id);
+                return (bData && bData.isItem) ? null : slot.id;
+            }
+        }
+
+        function addItemToInventory(blockId) {
+            if (isCreative) return;
+            for (let i = 0; i < 9; i++) {
+                if (hotbarSlots[i] && hotbarSlots[i].id === blockId && hotbarSlots[i].count < 64) {
+                    hotbarSlots[i].count++;
+                    updateUI();
+                    return;
+                }
+            }
+            for (let i = 0; i < 18; i++) {
+                if (mainInvSlots[i] && mainInvSlots[i].id === blockId && mainInvSlots[i].count < 64) {
+                    mainInvSlots[i].count++;
+                    updateUI();
+                    return;
+                }
+            }
+            for (let i = 0; i < 9; i++) {
+                if (!hotbarSlots[i]) {
+                    hotbarSlots[i] = { id: blockId, count: 1 };
+                    updateUI();
+                    return;
+                }
+            }
+            for (let i = 0; i < 18; i++) {
+                if (!mainInvSlots[i]) {
+                    mainInvSlots[i] = { id: blockId, count: 1 };
+                    updateUI();
+                    return;
+                }
+            }
+        }
+
+        function getCraftingResult() {
+            const size = getCraftingGridSize();
+            const activeSlots = craftingSlots.slice(0, size);
+            const filled = activeSlots.filter(s => s !== null);
+            const counts = {};
+            activeSlots.forEach(s => {
+                if (s) { counts[s.id] = (counts[s.id] || 0) + s.count; }
+            });
+
+            if (filled.length === 1 && filled[0].id === 5 && filled[0].count >= 1) {
+                return { id: 31, count: 4 }; // 板材
+            }
+            if (filled.length === 1 && filled[0].id === 31 && filled[0].count >= 2) {
+                return { id: 27, count: 4 }; // 木製水路
+            }
+            if (size === 4 && counts[31] === 4 && activeSlots.every(s => s && s.id === 31 && s.count >= 1)) {
+                return { id: 32, count: 1 }; // 作業台
+            }
+            if (filled.length === 1 && filled[0].id === 31 && filled[0].count >= 1) {
+                return { id: 35, count: 2 }; // 棒
+            }
+            return null;
+        }
+
+        function consumeCraftingIngredients() {
+            const size = getCraftingGridSize();
+            const result = getCraftingResult();
+            if (!result) return;
+            for (let i = 0; i < size; i++) {
+                if (craftingSlots[i]) {
+                    craftingSlots[i].count--;
+                    if (craftingSlots[i].count <= 0) craftingSlots[i] = null;
+                }
+            }
+        }
+
+        function handleSlotClick(section, index, button) {
+            let slotRef = null;
+            if (section === 'hotbar') slotRef = hotbarSlots;
+            else if (section === 'main') slotRef = mainInvSlots;
+            else if (section === 'crafting') slotRef = craftingSlots;
+
+            if (section === 'result') {
+                if (button !== 0) return;
+                const result = getCraftingResult();
+                if (!result) return;
+                if (!heldItem) {
+                    heldItem = { ...result };
+                    consumeCraftingIngredients();
+                } else if (heldItem.id === result.id && heldItem.count + result.count <= 64) {
+                    heldItem.count += result.count;
+                    consumeCraftingIngredients();
+                }
+                updateUI();
+                return;
+            }
+
+            const currentItem = slotRef[index];
+
+            if (button === 0) { 
+                if (!heldItem) {
+                    if (currentItem) {
+                        heldItem = currentItem;
+                        slotRef[index] = null;
+                    }
+                } else {
+                    if (!currentItem) {
+                        slotRef[index] = heldItem;
+                        heldItem = null;
+                    } else {
+                        if (currentItem.id === heldItem.id) {
+                            const space = 64 - currentItem.count;
+                            const transfer = Math.min(space, heldItem.count);
+                            currentItem.count += transfer;
+                            heldItem.count -= transfer;
+                            if (heldItem.count <= 0) heldItem = null;
+                        } else {
+                            slotRef[index] = heldItem;
+                            heldItem = currentItem;
+                        }
+                    }
+                }
+            } else if (button === 2) { 
+                if (!heldItem) {
+                    if (currentItem) {
+                        const half = Math.ceil(currentItem.count / 2);
+                        heldItem = { id: currentItem.id, count: half };
+                        currentItem.count -= half;
+                        if (currentItem.count <= 0) slotRef[index] = null;
+                    }
+                } else {
+                    if (!currentItem) {
+                        slotRef[index] = { id: heldItem.id, count: 1 };
+                        heldItem.count--;
+                        if (heldItem.count <= 0) heldItem = null;
+                    } else {
+                        if (currentItem.id === heldItem.id && currentItem.count < 64) {
+                            currentItem.count++;
+                            heldItem.count--;
+                            if (heldItem.count <= 0) heldItem = null;
+                        }
+                    }
+                }
+            }
+            selectedBlockType = getSelectedBlockType();
+            updateUI();
+        }
+
+        const dragGhost = document.getElementById('drag-ghost');
+
+        function startCustomDrag(e, section, index) {
+            let slotRef = section === 'hotbar' ? hotbarSlots : (section === 'main' ? mainInvSlots : craftingSlots);
+            const item = slotRef[index];
+            if (!item) return;
+
+            isDraggingCustom = true;
+            dragSource = { section, index };
+
+            dragGhost.innerHTML = '';
+            const bData = blockTypes.find(b => b.id === item.id);
+            if (bData) {
+                const iconCanvas = createBlockPixelIcon(bData);
+                dragGhost.appendChild(iconCanvas);
+                if (item.count > 1) {
+                    const countSpan = document.createElement('span');
+                    countSpan.className = 'slot-count';
+                    countSpan.innerText = item.count;
+                    dragGhost.appendChild(countSpan);
+                }
+            }
+            dragGhost.style.display = 'flex';
+            dragGhost.style.left = e.clientX + 'px';
+            dragGhost.style.top = e.clientY + 'px';
+            e.preventDefault();
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDraggingCustom) {
+                dragGhost.style.left = e.clientX + 'px';
+                dragGhost.style.top = e.clientY + 'px';
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (!isDraggingCustom) return;
+            const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+            const slotTarget = targetEl ? targetEl.closest('.inv-slot') : null;
+
+            if (slotTarget && slotTarget.dataset.section && slotTarget.dataset.index !== undefined) {
+                const targetSection = slotTarget.dataset.section;
+                const targetIndex = parseInt(slotTarget.dataset.index);
+                let srcRef = dragSource.section === 'hotbar' ? hotbarSlots : (dragSource.section === 'main' ? mainInvSlots : craftingSlots);
+                let tgtRef = targetSection === 'hotbar' ? hotbarSlots : (targetSection === 'main' ? mainInvSlots : craftingSlots);
+                const srcItem = srcRef[dragSource.index];
+                const tgtItem = tgtRef[targetIndex];
+
+                if (srcItem && !(dragSource.section === targetSection && dragSource.index === targetIndex)) {
+                    if (!tgtItem) {
+                        tgtRef[targetIndex] = srcItem;
+                        srcRef[dragSource.index] = null;
+                    } else if (tgtItem.id === srcItem.id) {
+                        const space = 64 - tgtItem.count;
+                        const transfer = Math.min(space, srcItem.count);
+                        tgtItem.count += transfer;
+                        srcItem.count -= transfer;
+                        if (srcItem.count <= 0) srcRef[dragSource.index] = null;
+                    } else {
+                        tgtRef[targetIndex] = srcItem;
+                        srcRef[dragSource.index] = tgtItem;
+                    }
+                }
+            }
+            isDraggingCustom = false;
+            dragSource = null;
+            dragGhost.style.display = 'none';
+            selectedBlockType = getSelectedBlockType();
+            updateUI();
+        });
+
+        const hotbarUI = document.getElementById('hotbar');
+        const invHotbarGrid = document.getElementById('inv-hotbar-grid');
+        const mainInvGrid = document.getElementById('main-inv-grid');
+        const craftingGrid = document.getElementById('crafting-grid');
+        const craftingResultSlot = document.getElementById('crafting-result-slot');
+        const inventoryScreen = document.getElementById('inventory-screen');
+        const exportAllBtn = document.getElementById('export-all-btn');
+        const modeIndicator = document.getElementById('mode-indicator');
+
+        function updateModeIndicator() {
+            modeIndicator.innerText = isCreative ? "モード: クリエイティブ (水路・回路自由配置)" : "モード: サバイバル (作業台で水路クラフト / 要Shift破壊)";
+            modeIndicator.style.borderColor = isCreative ? "#29b6f6" : "rgba(255,255,255,0.4)";
+        }
+
+        exportAllBtn.addEventListener('click', () => {
+            blockTypes.forEach((b, index) => {
+                setTimeout(() => {
+                    const iconCanvas = createBlockPixelIcon(b);
+                    const upscaleCanvas = document.createElement('canvas');
+                    upscaleCanvas.width = 64; upscaleCanvas.height = 64;
+                    const uCtx = upscaleCanvas.getContext('2d');
+                    uCtx.imageSmoothingEnabled = false;
+                    uCtx.drawImage(iconCanvas, 0, 0, 64, 64);
+                    downloadCanvasAsPNG(upscaleCanvas, `item_${b.id}_${b.name}`);
+                }, index * 50);
+            });
+        });
+
+        function renderSlotElement(itemData, section, index) {
+            const slot = document.createElement('div');
+            slot.className = 'inv-slot';
+            slot.dataset.section = section;
+            slot.dataset.index = index;
+
+            if (itemData && itemData.id) {
+                const bData = blockTypes.find(b => b.id === itemData.id);
+                if (bData) {
+                    const iconCanvas = createBlockPixelIcon(bData);
+                    slot.appendChild(iconCanvas);
+                    if (itemData.count > 1) {
+                        const countSpan = document.createElement('span');
+                        countSpan.className = 'slot-count';
+                        countSpan.innerText = itemData.count;
+                        slot.appendChild(countSpan);
+                    }
+                }
+            }
+
+            slot.addEventListener('mousedown', (e) => {
+                if (e.button === 0 && itemData && itemData.id) {
+                    startCustomDrag(e, section, index);
+                } else {
+                    handleSlotClick(section, index, e.button);
+                }
+            });
+            slot.addEventListener('contextmenu', e => e.preventDefault());
+            return slot;
+        }
+
+        function initUI() {
+            hotbarUI.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const slotData = hotbarSlots[i];
+                const slot = document.createElement('div');
+                slot.className = `hotbar-slot ${i === selectedHotbarSlot ? 'active' : ''}`;
+                slot.innerHTML = `<span class="slot-num">${i + 1}</span>`;
+                
+                if (slotData && slotData.id) {
+                    const bData = blockTypes.find(b => b.id === slotData.id);
+                    if (bData) {
+                        const iconCanvas = createBlockPixelIcon(bData);
+                        slot.appendChild(iconCanvas);
+                        if (slotData.count > 1) {
+                            const countSpan = document.createElement('span');
+                            countSpan.className = 'slot-count';
+                            countSpan.innerText = slotData.count;
+                            slot.appendChild(countSpan);
+                        }
+                    }
+                }
+
+                slot.addEventListener('click', () => {
+                    selectedHotbarSlot = i;
+                    selectedBlockType = getSelectedBlockType();
+                    updateUI();
+                });
+                hotbarUI.appendChild(slot);
+            }
+
+            if (!isInventoryOpen) return;
+
+            craftingGrid.innerHTML = '';
+            const gridSize = getCraftingGridSize();
+            document.getElementById('crafting-header-title').innerText = gridSize === 9 ? '作業台クラフト (3x3)' : 'インベントリクラフト (2x2)';
+            craftingGrid.style.gridTemplateColumns = gridSize === 9 ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)';
+
+            for (let i = 0; i < gridSize; i++) {
+                craftingGrid.appendChild(renderSlotElement(craftingSlots[i], 'crafting', i));
+            }
+
+            craftingResultSlot.innerHTML = '';
+            const result = getCraftingResult();
+            if (result) {
+                const bData = blockTypes.find(b => b.id === result.id);
+                if (bData) {
+                    const iconCanvas = createBlockPixelIcon(bData);
+                    craftingResultSlot.appendChild(iconCanvas);
+                    if (result.count > 1) {
+                        const countSpan = document.createElement('span');
+                        countSpan.className = 'slot-count';
+                        countSpan.innerText = result.count;
+                        craftingResultSlot.appendChild(countSpan);
+                    }
+                }
+            }
+            craftingResultSlot.onmousedown = (e) => { e.preventDefault(); handleSlotClick('result', 0, e.button); };
+            craftingResultSlot.oncontextmenu = e => e.preventDefault();
+
+            mainInvGrid.innerHTML = '';
+            for (let i = 0; i < 18; i++) { mainInvGrid.appendChild(renderSlotElement(mainInvSlots[i], 'main', i)); }
+
+            invHotbarGrid.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const slotEl = renderSlotElement(hotbarSlots[i], 'hotbar', i);
+                if (i === selectedHotbarSlot) slotEl.style.borderColor = '#ffff00 #fff #fff #ffff00';
+                invHotbarGrid.appendChild(slotEl);
+            }
+
+            const creativeSection = document.getElementById('creative-all-section');
+            const craftingSection = document.getElementById('crafting-section');
+            if (isCreative) {
+                creativeSection.style.display = 'block';
+                craftingSection.style.display = 'none';
+                const invAllGrid = document.getElementById('inv-all-grid');
+                invAllGrid.innerHTML = '';
+                blockTypes.forEach((b) => {
+                    const slot = document.createElement('div');
+                    slot.className = 'inv-slot';
+                    slot.appendChild(createBlockPixelIcon(b));
+                    slot.title = `${b.name} (クリックで選択)`;
+                    slot.addEventListener('click', () => {
+                        hotbarSlots[selectedHotbarSlot] = { id: b.id, count: 64 };
+                        selectedBlockType = getSelectedBlockType();
+                        updateUI();
+                    });
+                    invAllGrid.appendChild(slot);
+                });
+            } else {
+                creativeSection.style.display = 'none';
+                craftingSection.style.display = 'block';
+            }
+        }
+
+        function updateUI() { initUI(); }
+        initDefaultInventory();
+        updateUI();
+
+        const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+        const blocks = new Map();
+        function getBlockKey(x, y, z) { return `${Math.round(x)},${Math.round(y)},${Math.round(z)}`; }
+
+        function createBlock(x, y, z, type, stateOn = false) {
+            const key = getBlockKey(x, y, z);
+            if (blocks.has(key)) return;
+            const mesh = new THREE.Mesh(boxGeometry, materials[type] || materials[1]);
+            mesh.position.set(x, y, z);
+            mesh.userData = { type: type, stateOn: stateOn };
+            if (stateOn) updateBlockMaterialState(mesh, type, true);
+            scene.add(mesh);
+            blocks.set(key, mesh);
+        }
+
+        const CHUNK_SIZE = 16;
+        const RENDER_DISTANCE = 1;
+        const loadedChunks = new Set();
+        function getChunkKey(cx, cz) { return `${cx},${cz}`; }
+
+        function generateChunk(cx, cz) {
+            const chunkKey = getChunkKey(cx, cz);
+            if (loadedChunks.has(chunkKey)) return;
+            const startX = cx * CHUNK_SIZE, startZ = cz * CHUNK_SIZE;
+
+            for (let x = startX; x < startX + CHUNK_SIZE; x++) {
+                for (let z = startZ; z < startZ + CHUNK_SIZE; z++) {
+                    createBlock(x, 0, z, 30); // 岩盤
+                    
+                    const n1 = simplex.noise2D(x * 0.02, z * 0.02) * 6;
+                    const n2 = simplex.noise2D(x * 0.06, z * 0.06) * 3;
+                    let height = Math.floor(n1 + n2) + 20;
+
+                    const riverNoise = Math.abs(simplex.noise2D(x * 0.015, z * 0.015));
+                    const isRiver = riverNoise < 0.075;
+
+                    if (isRiver) {
+                        height -= 3;
+                    }
+
+                    for (let y = 1; y <= height; y++) {
+                        let type = 3; // 石
+                        if (y === height) {
+                            if (isRiver) type = 4; // 砂
+                            else type = (height < 15) ? 28 : 1; // 砂浜付近や高地なら砂岩・草
+                        } else {
+                            type = (y > height - 3) ? (isRiver ? 4 : (height < 15 ? 28 : 2)) : 3;
+                        }
+                        createBlock(x, y, z, type);
+                    }
+
+                    if (isRiver) {
+                        createBlock(x, height + 1, z, 26); // 水源
+                    } else {
+                        const rand = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+                        if (height >= 17 && rand < 0.02) {
+                            const trunkHeight = 4;
+                            for (let ty = 1; ty <= trunkHeight; ty++) {
+                                createBlock(x, height + ty, z, 5);
+                            }
+                            for (let lx = -2; lx <= 2; lx++) {
+                                for (let lz = -2; lz <= 2; lz++) {
+                                    for (let ly = trunkHeight - 1; ly <= trunkHeight + 1; ly++) {
+                                        if (Math.abs(lx) === 2 && Math.abs(lz) === 2 && ly === trunkHeight + 1) continue;
+                                        const nx = x + lx, ny = height + ly, nz = z + lz;
+                                        const nKey = getBlockKey(nx, ny, nz);
+                                        if (!blocks.has(nKey)) {
+                                            createBlock(nx, ny, nz, 6);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            loadedChunks.add(chunkKey);
+        }
+
+        function updateWorld() {
+            const playerCX = Math.floor(camera.position.x / CHUNK_SIZE);
+            const playerCZ = Math.floor(camera.position.z / CHUNK_SIZE);
+            for (let cx = playerCX - RENDER_DISTANCE; cx <= playerCX + RENDER_DISTANCE; cx++) {
+                for (let cz = playerCZ - RENDER_DISTANCE; cz <= playerCZ + RENDER_DISTANCE; cz++) {
+                    generateChunk(cx, cz);
+                }
+            }
+        }
+        updateWorld();
+
+        function updateWaterFlowSystem() {
+            const waterSources = [];
+            blocks.forEach((mesh, key) => {
+                if (mesh.userData.type === 26) waterSources.push({ mesh, key, pos: mesh.position });
+            });
+
+            waterSources.forEach(src => {
+                const dirs = [{x:1,y:0,z:0}, {x:-1,y:0,z:0}, {x:0,y:0,z:1}, {x:0,y:0,z:-1}, {x:0,y:-1,z:0}];
+                dirs.forEach(d => {
+                    const nx = Math.round(src.pos.x + d.x);
+                    const ny = Math.round(src.pos.y + d.y);
+                    const nz = Math.round(src.pos.z + d.z);
+                    const nKey = getBlockKey(nx, ny, nz);
+                    if (!blocks.has(nKey)) {
+                        createBlock(nx, ny, nz, 25);
+                    }
+                });
+            });
+        }
+
+        // --- レッドストーン回路系の性質（ボタン自動復帰＆確実な信号遮断修正版） ---
+        const tntPendingExplosion = new Map();
+
+        function updateRedstoneSystem() {
+            const now = performance.now();
+            const dirs = [{x:1,y:0,z:0}, {x:-1,y:0,z:0}, {x:0,y:1,z:0}, {x:0,y:-1,z:0}, {x:0,y:0,z:1}, {x:0,y:0,z:-1}];
+            
+            // 0. ボタンの自動オフタイマー処理（ボタンが押しっぱなしになって電流が流れ続けるバグの修正）
+            blocks.forEach((mesh, key) => {
+                const bType = mesh.userData.type;
+                const bData = blockTypes.find(b => b.id === bType);
+                if (bData && bData.isRedstone && (bData.rsType === 'wood_button' || bData.rsType === 'stone_button')) {
+                    if (mesh.userData.stateOn && mesh.userData.autoOffTime && now >= mesh.userData.autoOffTime) {
+                        mesh.userData.stateOn = false;
+                        mesh.userData.autoOffTime = null;
+                        updateBlockMaterialState(mesh, bType, false);
+                        playSound('circuit');
+                    }
+                }
+            });
+
+            // 1. 動力源および周囲からの信号受給・消灯判定
+            blocks.forEach((mesh, key) => {
+                const bType = mesh.userData.type;
+                const bData = blockTypes.find(b => b.id === bType);
+                if (!bData || !bData.isRedstone) return;
+
+                let isPowered = false;
+                if (bData.isPowerSource) {
+                    if (bData.rsType === 'lever' || bData.rsType === 'torch' || bData.rsType === 'wood_button' || bData.rsType === 'stone_button' || bData.rsType === 'wood_plate' || bData.rsType === 'stone_plate') {
+                        isPowered = !!mesh.userData.stateOn;
+                    } else if (bData.rsType === 'block') {
+                        isPowered = true;
+                    }
+                }
+
+                // RSトーチの特殊性質：周囲からの信号で反転（消灯）する
+                if (bData.isTorch) {
+                    let hasPowerAround = false;
+                    for (let d of dirs) {
+                        const nx = Math.round(mesh.position.x + d.x);
+                        const ny = Math.round(mesh.position.y + d.y);
+                        const nz = Math.round(mesh.position.z + d.z);
+                        const nMesh = blocks.get(getBlockKey(nx, ny, nz));
+                        if (nMesh && ((nMesh.userData.type === 36 && nMesh.userData.stateOn) || (nMesh.userData.type === 37))) {
+                            hasPowerAround = true;
+                            break;
+                        }
+                    }
+                    isPowered = !hasPowerAround;
+                } else if (!isPowered) {
+                    for (let d of dirs) {
+                        const nx = Math.round(mesh.position.x + d.x);
+                        const ny = Math.round(mesh.position.y + d.y);
+                        const nz = Math.round(mesh.position.z + d.z);
+                        const nMesh = blocks.get(getBlockKey(nx, ny, nz));
+                        if (nMesh) {
+                            const nBData = blockTypes.find(b => b.id === nMesh.userData.type);
+                            if (nBData && nBData.isPowerSource) {
+                                if (nBData.rsType === 'block' || ((nBData.rsType === 'lever' || nBData.rsType === 'torch' || nBData.rsType === 'wood_button' || nBData.rsType === 'stone_button' || nBData.rsType === 'wood_plate' || nBData.rsType === 'stone_plate') && nMesh.userData.stateOn)) {
+                                    isPowered = true;
+                                    break;
+                                }
+                            }
+                            if (nMesh.userData.type === 36 && nMesh.userData.stateOn) {
+                                isPowered = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // ランプ、ワイヤー、機械装置の更新（オフになったとき確実に消灯・停止するよう反映）
+                if (bData.isLamp || bData.rsType === 'wire') {
+                    const shouldBeOn = isPowered;
+                    if (mesh.userData.stateOn !== shouldBeOn) {
+                        mesh.userData.stateOn = shouldBeOn;
+                        updateBlockMaterialState(mesh, bType, shouldBeOn);
+                    }
+                } else if (bData.isMechanical) {
+                    const shouldBeActive = isPowered;
+                    if (mesh.userData.stateOn !== shouldBeActive) {
+                        mesh.userData.stateOn = shouldBeActive;
+                        updateBlockMaterialState(mesh, bType, shouldBeActive);
+                        playSound('circuit');
+                    }
+                }
+            });
+
+            // 2. TNT起爆システムの処理
+            blocks.forEach((mesh, key) => {
+                if (mesh.userData.type === 12) { // TNT
+                    let powered = false;
+                    for (let d of dirs) {
+                        const nx = Math.round(mesh.position.x + d.x);
+                        const ny = Math.round(mesh.position.y + d.y);
+                        const nz = Math.round(mesh.position.z + d.z);
+                        const nMesh = blocks.get(getBlockKey(nx, ny, nz));
+                        if (nMesh) {
+                            const nBData = blockTypes.find(b => b.id === nMesh.userData.type);
+                            if (nBData && nBData.isPowerSource) {
+                                if (nBData.rsType === 'block' || ((nBData.rsType === 'lever' || nBData.rsType === 'torch' || nBData.rsType === 'wood_button' || nBData.rsType === 'stone_button' || nBData.rsType === 'wood_plate' || nBData.rsType === 'stone_plate') && nMesh.userData.stateOn)) {
+                                    powered = true;
+                                    break;
+                                }
+                            }
+                            if (nMesh.userData.type === 36 && nMesh.userData.stateOn) {
+                                powered = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (powered && !tntPendingExplosion.has(key)) {
+                        tntPendingExplosion.set(key, performance.now() + 1500);
+                        playSound('circuit');
+                    }
+                }
+            });
+
+            const currentTime = performance.now();
+            tntPendingExplosion.forEach((expTime, key) => {
+                if (currentTime >= expTime) {
+                    tntPendingExplosion.delete(key);
+                    const mesh = blocks.get(key);
+                    if (mesh) {
+                        const pos = mesh.position.clone();
+                        for (let dx = -2; dx <= 2; dx++) {
+                            for (let dy = -2; dy <= 2; dy++) {
+                                for (let dz = -2; dz <= 2; dz++) {
+                                    if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) <= 3) {
+                                        const targetKey = getBlockKey(pos.x + dx, pos.y + dy, pos.z + dz);
+                                        const targetMesh = blocks.get(targetKey);
+                                        if (targetMesh && targetMesh.userData.type !== 30) {
+                                            scene.remove(targetMesh);
+                                            blocks.delete(targetKey);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        playSound('explode');
+                    }
+                }
+            });
+        }
+
+        function getSaveDataObject() {
+            const worldBlocks = [];
+            blocks.forEach((mesh, key) => {
+                worldBlocks.push({ x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, type: mesh.userData.type, stateOn: mesh.userData.stateOn });
+            });
+            return { blocks: worldBlocks, hotbarSlots, mainInvSlots, craftingSlots, selectedHotbarSlot, playerPos: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, rotation: { y: euler.y, x: euler.x }, isCreative };
+        }
+
+        function applyLoadedData(data) {
+            try {
+                blocks.forEach(mesh => scene.remove(mesh));
+                blocks.clear();
+                loadedChunks.clear();
+                data.blocks.forEach(b => createBlock(b.x, b.y, b.z, b.type, b.stateOn || false));
+                if (data.hotbarSlots) hotbarSlots = data.hotbarSlots;
+                if (data.mainInvSlots) mainInvSlots = data.mainInvSlots;
+                if (data.craftingSlots) craftingSlots = data.craftingSlots;
+                selectedHotbarSlot = data.selectedHotbarSlot || 0;
+                if (data.isCreative !== undefined) { isCreative = data.isCreative; updateModeIndicator(); }
+                selectedBlockType = getSelectedBlockType();
+                updateUI();
+                if (data.playerPos) camera.position.set(data.playerPos.x, data.playerPos.y, data.playerPos.z);
+                if (data.rotation) { euler.y = data.rotation.y; euler.x = data.rotation.x; camera.quaternion.setFromEuler(euler); }
+                alert('ワールドを正常に読み込みました！');
+                closeInventory();
+            } catch (err) { alert('セーブデータの形式が正しくありません。'); }
+        }
+
+        document.getElementById('save-world-btn').addEventListener('click', () => {
+            localStorage.setItem('minecraft_3d_nature_save', JSON.stringify(getSaveDataObject()));
+            alert('ブラウザにワールドをセーブしました！');
+        });
+        document.getElementById('load-world-btn').addEventListener('click', () => {
+            const raw = localStorage.getItem('minecraft_3d_nature_save');
+            if (!raw) { alert('保存されたワールドデータが見つかりません。'); return; }
+            applyLoadedData(JSON.parse(raw));
+        });
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(getSaveDataObject())], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'minecraft_nature_world.json'; a.click();
+            URL.revokeObjectURL(url);
+        });
+        const fileInput = document.getElementById('import-file-input');
+        document.getElementById('import-json-btn').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => applyLoadedData(JSON.parse(event.target.result));
+            reader.readAsText(file);
+            fileInput.value = '';
+        });
+
+        camera.position.set(0, 30, 0);
+
+        const player = {
+            radius: 0.3, height: 1.6, crouchHeight: 1.3,
+            velocityY: 0, gravity: 25.0, jumpSpeed: 8.5,
+            onGround: false, isCrouching: false, stepTimer: 0
+        };
+
+        let isGameStarted = false;
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let moveUp = false, moveDown = false;
+
+        const startBtn = document.getElementById('start-btn');
+        const startScreen = document.getElementById('start-screen');
+        const ui = document.getElementById('ui');
+        const crosshair = document.getElementById('crosshair');
+
+        let selectedStartMode = 'survival';
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    b.classList.remove('active'); b.style.background = '#444'; b.style.borderColor = '#666 #222 #222 #666';
+                });
+                btn.classList.add('active');
+                selectedStartMode = btn.getAttribute('data-mode');
+                btn.style.background = selectedStartMode === 'survival' ? '#4caf50' : '#29b6f6';
+                btn.style.borderColor = selectedStartMode === 'survival' ? '#81c784 #2e7d32 #2e7d32 #81c784' : '#81d4fa #01579b #01579b #81d4fa';
+            });
+        });
+
+        startBtn.addEventListener('click', () => {
+            initAudio();
+            isCreative = (selectedStartMode === 'creative');
+            player.velocityY = 0;
+            if (blocks.size === 0) { initDefaultInventory(); camera.position.set(0, 30, 0); }
+            updateModeIndicator();
+            document.body.requestPointerLock();
+        });
+
+        document.addEventListener('pointerlockchange', () => {
+            if (document.pointerLockElement === document.body) {
+                isGameStarted = true;
+                startScreen.style.display = 'none';
+                ui.style.display = 'block';
+                crosshair.style.display = 'block';
+                hotbarUI.style.display = 'flex';
+                modeIndicator.style.display = 'block';
+                if (isInventoryOpen) closeInventory();
+            } else {
+                if (!isInventoryOpen && isGameStarted) {
+                    startScreen.style.display = 'flex';
+                    ui.style.display = 'none';
+                    crosshair.style.display = 'none';
+                    hotbarUI.style.display = 'none';
+                    modeIndicator.style.display = 'none';
+                }
+            }
+        });
+
+        function openInventory(usingWorkbench = false) {
+            isUsingCraftingTable = usingWorkbench;
+            isInventoryOpen = true;
+            inventoryScreen.style.display = 'flex';
+            hotbarUI.style.display = 'none';
+            crosshair.style.display = 'none';
+            modeIndicator.style.display = 'none';
+            updateUI();
+            if (document.pointerLockElement) document.exitPointerLock();
+        }
+
+        function closeInventory() {
+            isInventoryOpen = false;
+            inventoryScreen.style.display = 'none';
+            hotbarUI.style.display = 'flex';
+            crosshair.style.display = 'block';
+            modeIndicator.style.display = 'block';
+            document.body.requestPointerLock();
+        }
+
+        const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+        document.addEventListener('mousemove', (event) => {
+            if (document.pointerLockElement === document.body && !isInventoryOpen) {
+                euler.y -= event.movementX * 0.002;
+                euler.x -= event.movementY * 0.002;
+                euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
+                camera.quaternion.setFromEuler(euler);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!isGameStarted) return;
+            if (e.code === 'KeyE') { if (isInventoryOpen) closeInventory(); else openInventory(false); return; }
+            if (e.code === 'KeyC') { isCreative = !isCreative; player.velocityY = 0; initDefaultInventory(); updateModeIndicator(); return; }
+            if (isInventoryOpen) return;
+
+            switch (e.code) {
+                case 'KeyW': moveForward = true; break;
+                case 'KeyS': moveBackward = true; break;
+                case 'KeyA': moveLeft = true; break;
+                case 'KeyD': moveRight = true; break;
+                case 'Space': if (isCreative) moveUp = true; else if (player.onGround) { player.velocityY = player.jumpSpeed; player.onGround = false; } break;
+                case 'ShiftLeft':
+                case 'ShiftRight': if (isCreative) moveDown = true; player.isCrouching = true; break;
+            }
+            if (e.code.startsWith('Digit')) {
+                const num = parseInt(e.code.replace('Digit', '')) - 1;
+                if (num >= 0 && num <= 8) { selectedHotbarSlot = num; selectedBlockType = getSelectedBlockType(); updateUI(); }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            switch (e.code) {
+                case 'KeyW': moveForward = false; break;
+                case 'KeyS': moveBackward = false; break;
+                case 'KeyA': moveLeft = false; break;
+                case 'KeyD': moveRight = false; break;
+                case 'Space': moveUp = false; break;
+                case 'ShiftLeft':
+                case 'ShiftRight': moveDown = false; player.isCrouching = false; break;
+            }
+        });
+
+        document.addEventListener('wheel', (e) => {
+            if (!isGameStarted || isInventoryOpen) return;
+            selectedHotbarSlot = e.deltaY > 0 ? (selectedHotbarSlot + 1) % 9 : (selectedHotbarSlot - 1 + 9) % 9;
+            selectedBlockType = getSelectedBlockType();
+            updateUI();
+        });
+
+        function checkCollision(pos, currentHeight) {
+            const minX = pos.x - player.radius, maxX = pos.x + player.radius;
+            const minY = pos.y - currentHeight, maxY = pos.y;
+            const minZ = pos.z - player.radius, maxZ = pos.z + player.radius;
+            for (let x = Math.floor(minX); x <= Math.floor(maxX); x++) {
+                for (let y = Math.floor(minY); y <= Math.floor(maxY); y++) {
+                    for (let z = Math.floor(minZ); z <= Math.floor(maxZ); z++) {
+                        if (blocks.has(getBlockKey(x, y, z))) {
+                            if (maxX > x - 0.5 && minX < x + 0.5 && maxY > y - 0.5 && minY < y + 0.5 && maxZ > z - 0.5 && minZ < z + 0.5) return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        const raycaster = new THREE.Raycaster();
+        document.addEventListener('mousedown', (e) => {
+            if (document.pointerLockElement !== document.body || isInventoryOpen) return;
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const intersects = raycaster.intersectObjects(Array.from(blocks.values()));
+
+            if (intersects.length > 0 && intersects[0].distance < 8) {
+                const hit = intersects[0];
+                const hitType = hit.object.userData.type;
+                if (e.button === 0) { 
+                    if (hitType === 30) return;
+                    if (hitType === 32 && !isCreative && !player.isCrouching) {
+                        return;
+                    }
+                    scene.remove(hit.object);
+                    const pos = hit.object.position;
+                    blocks.delete(getBlockKey(pos.x, pos.y, pos.z));
+                    playSound('break');
+                    if (!isCreative) addItemToInventory(hitType);
+                } else if (e.button === 2) { 
+                    if (hitType === 32) { openInventory(true); return; }
+                    
+                    const hitData = blockTypes.find(b => b.id === hitType);
+                    if (hitData && hitData.isSwitch) {
+                        if (hitData.rsType === 'wood_button' || hitData.rsType === 'stone_button') {
+                            // ボタンは押すと一時的にオンになり、一定時間後に自動でオフに戻る
+                            const duration = hitData.rsType === 'wood_button' ? 1500 : 1000;
+                            hit.object.userData.stateOn = true;
+                            hit.object.userData.autoOffTime = performance.now() + duration;
+                            updateBlockMaterialState(hit.object, hitType, true);
+                            playSound('circuit');
+                        } else {
+                            // レバー等はトグル切り替え
+                            const currentOn = hit.object.userData.stateOn || false;
+                            hit.object.userData.stateOn = !currentOn;
+                            updateBlockMaterialState(hit.object, hitType, !currentOn);
+                            playSound('circuit');
+                        }
+                        return;
+                    }
+
+                    if (selectedBlockType !== null) {
+                        const newPos = hit.object.position.clone().add(hit.face.normal);
+                        const key = getBlockKey(newPos.x, newPos.y, newPos.z);
+                        if (!blocks.has(key)) {
+                            createBlock(newPos.x, newPos.y, newPos.z, selectedBlockType, false);
+                            playSound(selectedBlockType >= 36 ? 'circuit' : (selectedBlockType === 26 || selectedBlockType === 25 ? 'water' : 'place'));
+                            if (!isCreative) {
+                                const slot = hotbarSlots[selectedHotbarSlot];
+                                if (slot) {
+                                    slot.count--;
+                                    if (slot.count <= 0) hotbarSlots[selectedHotbarSlot] = null;
+                                    selectedBlockType = getSelectedBlockType();
+                                    updateUI();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        let prevTime = performance.now();
+        let menuAngle = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = performance.now();
+            const delta = Math.min((time - prevTime) / 1000, 0.1);
+            prevTime = time;
+
+            worldTime = (worldTime + delta * (24000 / dayDurationSeconds)) % 24000;
+            const sunAngle = (worldTime / 24000) * Math.PI * 2 - Math.PI / 2;
+            dirLight.position.x = Math.cos(sunAngle) * 100;
+            dirLight.position.y = Math.sin(sunAngle) * 100;
+
+            if (Math.random() < 0.05) updateWaterFlowSystem();
+            updateRedstoneSystem();
+
+            if (document.pointerLockElement === document.body && !isInventoryOpen) {
+                updateWorld();
+                const xMove = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+                const zMove = (moveBackward ? 1 : 0) - (moveForward ? 1 : 0);
+                const moveDir = new THREE.Vector3(xMove, 0, zMove);
+                if (moveDir.length() > 0) {
+                    moveDir.normalize();
+                    player.stepTimer += delta * (player.isCrouching ? 3.5 : 5);
+                    if (player.stepTimer >= 1.0) { playSound('step'); player.stepTimer = 0; }
+                }
+                moveDir.applyQuaternion(camera.quaternion);
+                moveDir.y = 0;
+                if (moveDir.length() > 0) moveDir.normalize();
+
+                let speed = isCreative ? 12.0 : 6.0;
+                if (!isCreative && player.isCrouching) speed = 2.5;
+
+                const currentHeight = (!isCreative && player.isCrouching) ? player.crouchHeight : player.height;
+                const newPos = camera.position.clone();
+                newPos.x += moveDir.x * speed * delta;
+                if (!checkCollision(newPos, currentHeight)) camera.position.x = newPos.x;
+                newPos.x = camera.position.x;
+                newPos.z += moveDir.z * speed * delta;
+                if (!checkCollision(newPos, currentHeight)) camera.position.z = newPos.z;
+
+                if (isCreative) {
+                    let yMoveVal = (moveUp ? 1 : 0) - (moveDown ? 1 : 0);
+                    if (yMoveVal !== 0) {
+                        newPos.y += yMoveVal * speed * delta;
+                        if (!checkCollision(newPos, currentHeight)) camera.position.y = newPos.y;
+                    }
+                } else {
+                    player.velocityY -= player.gravity * delta;
+                    newPos.y += player.velocityY * delta;
+                    if (checkCollision(newPos, currentHeight)) {
+                        if (player.velocityY < 0) player.onGround = true;
+                        player.velocityY = 0;
+                    } else {
+                        camera.position.y = newPos.y;
+                        player.onGround = false;
+                    }
+                    if (camera.position.y < -20) { camera.position.set(0, 30, 0); player.velocityY = 0; }
+                }
+            } else if (startScreen.style.display !== 'none' && !isInventoryOpen) {
+                menuAngle += delta * 0.15;
+                camera.position.x = Math.sin(menuAngle) * 25;
+                camera.position.z = Math.cos(menuAngle) * 25;
+                camera.position.y = 28;
+                camera.lookAt(0, 15, 0);
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
